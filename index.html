@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ランダムポケモン</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Segoe UI', sans-serif;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff;
+}
+h1 { font-size: 2rem; margin-bottom: 1.5rem; text-shadow: 2px 2px 4px rgba(0,0,0,.3); }
+#card {
+  background: rgba(255,255,255,.15);
+  backdrop-filter: blur(10px);
+  border-radius: 20px;
+  padding: 2rem;
+  text-align: center;
+  min-width: 280px;
+  min-height: 340px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform .2s;
+  user-select: none;
+}
+#card:hover { transform: scale(1.03); }
+#card:active { transform: scale(.97); }
+#sprite { width: 180px; height: 180px; image-rendering: pixelated; }
+#name { font-size: 1.6rem; font-weight: bold; text-transform: capitalize; margin-top: .5rem; }
+#id { font-size: .9rem; opacity: .8; margin-top: .3rem; }
+#types { display: flex; gap: .5rem; margin-top: .8rem; flex-wrap: wrap; justify-content: center; }
+.type {
+  padding: .25rem .75rem;
+  border-radius: 999px;
+  font-size: .8rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+#hint { margin-top: 1.5rem; opacity: .7; font-size: .9rem; }
+.loading #sprite { animation: pulse 1s infinite alternate; }
+@keyframes pulse { from { opacity: .3; } to { opacity: 1; } }
+</style>
+</head>
+<body>
+<h1>ランダムポケモン</h1>
+<div id="card" onclick="fetchPokemon()">
+  <img id="sprite" src="" alt="">
+  <div id="name">クリックしてね！</div>
+  <div id="id"></div>
+  <div id="types"></div>
+</div>
+<p id="hint">カードをクリックで次のポケモン</p>
+
+<script>
+const TYPE_COLORS = {
+  normal:'#A8A878',fire:'#F08030',water:'#6890F0',electric:'#F8D030',
+  grass:'#78C850',ice:'#98D8D8',fighting:'#C03028',poison:'#A040A0',
+  ground:'#E0C068',flying:'#A890F0',psychic:'#F85888',bug:'#A8B820',
+  rock:'#B8A038',ghost:'#705898',dragon:'#7038F8',dark:'#705848',
+  steel:'#B8B8D0',fairy:'#EE99AC'
+};
+const TYPE_JA = {
+  normal:'ノーマル',fire:'ほのお',water:'みず',electric:'でんき',
+  grass:'くさ',ice:'こおり',fighting:'かくとう',poison:'どく',
+  ground:'じめん',flying:'ひこう',psychic:'エスパー',bug:'むし',
+  rock:'いわ',ghost:'ゴースト',dragon:'ドラゴン',dark:'あく',
+  steel:'はがね',fairy:'フェアリー'
+};
+const MAX_ID = 1010;
+
+async function fetchPokemon() {
+  const card = document.getElementById('card');
+  card.classList.add('loading');
+  const id = Math.floor(Math.random() * MAX_ID) + 1;
+  try {
+    const [res, speciesRes] = await Promise.all([
+      fetch(`https://pokeapi.co/api/v2/pokemon/${id}`),
+      fetch(`https://pokeapi.co/api/v2/pokemon-species/${id}`)
+    ]);
+    const data = await res.json();
+    const species = await speciesRes.json();
+    const jaName = species.names.find(n => n.language.name === 'ja-Hrkt') ||
+                   species.names.find(n => n.language.name === 'ja');
+    document.getElementById('sprite').src =
+      data.sprites.other['official-artwork'].front_default || data.sprites.front_default;
+    document.getElementById('name').textContent = jaName ? jaName.name : data.name;
+    document.getElementById('id').textContent = `#${String(data.id).padStart(4,'0')}`;
+    const typesEl = document.getElementById('types');
+    typesEl.innerHTML = '';
+    data.types.forEach(t => {
+      const span = document.createElement('span');
+      span.className = 'type';
+      span.textContent = TYPE_JA[t.type.name] || t.type.name;
+      span.style.background = TYPE_COLORS[t.type.name] || '#888';
+      typesEl.appendChild(span);
+    });
+  } catch(e) {
+    document.getElementById('name').textContent = 'エラー…もう一度クリック';
+  }
+  card.classList.remove('loading');
+}
+
+fetchPokemon();
+</script>
+</body>
+</html>
